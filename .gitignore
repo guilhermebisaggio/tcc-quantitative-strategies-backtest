@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Dados baixados (refeitos pelo próprio código na primeira execução)
+Auxiliares/dados_cache/
+
+# Resultados, backups e rascunhos locais
+Output/
+Bkp/
+Notas/
+Estudos/Rascunhos/
+Estudos/Aluguel_BTC/pdfs_bdi/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+~$*.xlsx

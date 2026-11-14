@@ -1,0 +1,8 @@
+pandas
+numpy
+scipy
+matplotlib
+yfinance
+requests
+openpyxl
+pymupdf  # só para Estudos/Aluguel_BTC/aluguel_btc.py
