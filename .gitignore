@@ -21,3 +21,9 @@ desktop.ini
 .vscode/
 .idea/
 ~$*.xlsx
+
+# Pendências e rascunhos do autor
+*pendencia*
+*pendência*
+*rascunho*
+*Rascunho*

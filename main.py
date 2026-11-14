@@ -175,7 +175,8 @@ data_diagnostico_mkw = start_bull_mkt
 janela_diagnostico_mkw = 'Bull market'
 
 # --- Saída: pasta dos arquivos Excel (formatação padrão em planilhas.py)
-pasta_saida = r'C:\Users\guibi\OneDrive\Bisaggio\Faculdade\TCC\Códigos\Output'
+# Pasta Output/ ao lado do main.py (criada na primeira execução)
+pasta_saida = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Output')
 # Sufixo do universo: '' (automático com candidatos históricos), '_atuais' (carteira atual do
 # Ibovespa, até 11/11) ou '_manual'. Os cenários não se sobrescrevem
 sufixo_universo = ('_manual' if not UNIVERSO_AUTOMATICO else '' if CANDIDATOS == 'historicos' else '_atuais')

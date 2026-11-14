@@ -6,8 +6,7 @@ Boletim Diário do Mercado (BDI) da B3, considerando apenas os pregões de
 FEVEREIRO de cada ano (amostra reduzida, como proxy da taxa anual).
 
 Uso no TCC: calibrar o custo de aluguel das posições vendidas do Trend Following
-(ver pendencias_metodologicas.md no projeto, "Opção A": taxa anual fixa cobrada
-diariamente sobre o valor absoluto das posições vendidas).
+(taxa anual fixa cobrada diariamente sobre o valor absoluto das posições vendidas).
 
 Por que PDF e não a API?
     A API do BDI (arquivos.b3.com.br/bdi/table/BTBLoanBalance/...) só devolve

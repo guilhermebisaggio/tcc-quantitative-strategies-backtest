@@ -9,17 +9,14 @@ Os resultados de cada janela de avaliação (horizontes de 1, 3 e 5 anos a parti
 ## Arquivos
 
 ```
-Códigos/
+tcc-quantitative-strategies-backtest/
 ├── main.py, markowitz.py, trend_following.py, backtest.py   módulos principais
 ├── Auxiliares/    módulos de apoio (dados, universo, métricas, gráficos, planilhas, gerencial)
-│   └── dados_cache/   cache dos downloads (B3, Yahoo, BCB)
+│   └── dados_cache/   cache dos downloads (B3, Yahoo, BCB), criado na primeira execução
 ├── Estudos/       estudos de apoio às escolhas metodológicas
 │   ├── convergencia.py        número de simulações n (chamado pelo main.py)
-│   ├── Aluguel_BTC/           aluguel_btc.py e o cache dos PDFs do BDI (pdfs_bdi/)
-│   └── Rascunhos/             códigos antigos e testes avulsos (fora do fluxo do main.py)
-├── Notas/         anotações do autor (Projeto_py, bibliotecas)
-├── Output/        arquivos Excel gerados (Anteriores_2026-10-27/: saídas antigas)
-└── Bkp/           versões anteriores dos códigos
+│   └── Aluguel_BTC/           aluguel_btc.py e o cache dos PDFs do BDI (pdfs_bdi/)
+└── Output/        arquivos Excel gerados, criado na primeira execução
 ```
 
 | Arquivo | Função |
@@ -82,16 +79,16 @@ Janelas (gráfico de convergência): 1 ano azul, 3 anos azul-marinho, 5 anos gra
 ## Bibliotecas
 
 ```
-pip install pandas numpy scipy matplotlib yfinance requests openpyxl
+pip install -r requirements.txt
 ```
 
 ## Como executar
 
-No VS Code, abra a pasta `TCC/` e rode `main.py` (botão "Run Python File"). O `main.py` deve ser executado a partir da própria pasta `Códigos`, pois os módulos de `Auxiliares/` e `Estudos/` são importados como pacotes.
+Clone o repositório, abra a pasta no VS Code e rode `main.py` (botão "Run Python File"). O `main.py` deve ser executado a partir da raiz do repositório, pois os módulos de `Auxiliares/` e `Estudos/` são importados como pacotes.
 
 Na primeira execução, o código baixa a carteira atual do Ibovespa (B3), os preços e volumes de todos os candidatos (Yahoo) e o CDI (BCB), e guarda tudo em `Auxiliares/dados_cache/`. As execuções seguintes usam o cache, o que congela a base de dados dos resultados. Para atualizar, apague os arquivos do cache. Se a API da B3 estiver fora do ar, baixe o CSV da carteira no site da B3 (página de composição da carteira do Ibovespa, botão Download) e informe o caminho em `arquivo_carteira_b3` no `main.py`.
 
-Os arquivos Excel são salvos em `pasta_saida` (definida no `main.py`). A execução gera:
+Os arquivos Excel são salvos em `pasta_saida` (definida no `main.py`; por padrão, a pasta `Output/` ao lado do `main.py`). A execução gera:
 
 - os gráficos, exibidos ao final (com `GRAFICOS = True`);
 - `universo.xlsx`, com as ações de cada janela, o ranking de liquidez completo e, com candidatos históricos, a aba `Séries históricas` (caminho de códigos, origem do preço, último pregão e desdobramentos detectados de cada candidato) (gerado sempre, mesmo com todas as etapas `EXECUTAR_...` desligadas);
