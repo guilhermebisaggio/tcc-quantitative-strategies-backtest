@@ -87,7 +87,21 @@ pip install -r requirements.txt
 
 Clone o repositório, abra a pasta no VS Code e rode `main.py` (botão "Run Python File"). O `main.py` deve ser executado a partir da raiz do repositório, pois os módulos de `Auxiliares/` e `Estudos/` são importados como pacotes.
 
+### Base de dados dos resultados
+
+Para reproduzir exatamente os resultados da monografia, use a base de dados congelada, em vez de baixar os dados de novo:
+
+1. Baixe `dados_cache.zip` na página de *Releases* do repositório (versão `v1.0`).
+2. Descompacte dentro de `Auxiliares/`, de modo que os arquivos fiquem em `Auxiliares/dados_cache/`.
+3. (Opcional) Confira a integridade, na raiz do repositório: `sha256sum -c Auxiliares/dados_cache.sha256`.
+
+O arquivo `LEIAME_DADOS.md`, dentro do zip, descreve cada arquivo e sua fonte (Yahoo Finance, B3 e Banco Central do Brasil). A base é disponibilizada só para replicação acadêmica. O Ibovespa (`^BVSP`) não faz parte do cache e é baixado do Yahoo a cada execução. Sem a base congelada, o código baixa tudo de novo, e o preço ajustado do Yahoo, recalculado a cada novo provento, pode levar a números ligeiramente diferentes. Nesse caso, a série histórica da B3 (arquivos anuais `COTAHIST_AAAA.ZIP`, de 2016 em diante) precisa ser baixada no site da B3 e salva em `Auxiliares/dados_cache/cotahist/`.
+
+### Sem a base congelada
+
 Na primeira execução, o código baixa a carteira atual do Ibovespa (B3), os preços e volumes de todos os candidatos (Yahoo) e o CDI (BCB), e guarda tudo em `Auxiliares/dados_cache/`. As execuções seguintes usam o cache, o que congela a base de dados dos resultados. Para atualizar, apague os arquivos do cache. Se a API da B3 estiver fora do ar, baixe o CSV da carteira no site da B3 (página de composição da carteira do Ibovespa, botão Download) e informe o caminho em `arquivo_carteira_b3` no `main.py`.
+
+### Saídas
 
 Os arquivos Excel são salvos em `pasta_saida` (definida no `main.py`; por padrão, a pasta `Output/` ao lado do `main.py`). Com `SALVAR_GRAFICOS = True`, as figuras são gravadas em PNG (300 dpi) em `pasta_graficos` (por padrão, `Gráficos/` ao lado do `main.py`); com `SALVAR_PLANILHAS = False`, os Excel de resultados e do gerencial não são regravados. A execução gera:
 
