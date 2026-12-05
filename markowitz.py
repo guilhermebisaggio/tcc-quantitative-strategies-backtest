@@ -32,7 +32,7 @@ def preparar_dados_markowitz(cotacoes):
     return rets, cov, ret_esperado
 
 
-def simular_carteiras(cov, cum_ret, assets, sims=100000, max_vol=.5, under_weight=0, top_weight=0, cdi=.15, rng=None):
+def simular_carteiras(cov, cum_ret, assets, sims=100000, max_vol=1, under_weight=0, top_weight=.25, cdi=.15, rng=None):
     """
     Sorteia `sims` carteiras com pesos entre under_weight e top_weight
     (normalizados) e volatilidade anualizada <= max_vol.
@@ -128,7 +128,7 @@ def carteira_otima(df_weights, df_sharpe, assets, fracao_topo=0.0001):
     return port, sharpe_max, topo
 
 
-def markowitz(cotacoes, assets, sims=1000000, max_vol=.5, under_weight=.025, top_weight=.2, cdi=.15,
+def markowitz(cotacoes, assets, sims=1000000, max_vol=1, under_weight=0, top_weight=.25, cdi=.15,
               seed=42, fracao_topo=0.0001, anualizar=False):
     """
     Executa o Markowitz histórico sobre as cotações fornecidas (a janela de

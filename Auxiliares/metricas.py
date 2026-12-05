@@ -151,7 +151,13 @@ def resumo_desempenho(retornos_por_estrategia, retorno_caixa=None, retornos_benc
             # CDI anualizado nos mesmos pregões da estratégia
             cdi_ano = retorno_anualizado(retorno_caixa.reindex(retornos.index).fillna(0.0))
             linha['Sharpe'] = sharpe(linha['Retorno anualizado'], cdi_ano, linha['Volatilidade anualizada'])
+            # Alfa (16/11/2026): excesso de retorno anualizado sobre o CDI do mesmo período.
+            # Não é o alfa de Jensen (não desconta o beta); é o numerador do Sharpe.
+            linha['Alfa (excesso sobre o CDI, a.a.)'] = linha['Retorno anualizado'] - cdi_ano
         linha['Máx. drawdown'] = max_drawdown(retornos)
+        # Índice de Calmar (16/11/2026): retorno anualizado / máximo drawdown da janela
+        linha['Calmar'] = (linha['Retorno anualizado'] / linha['Máx. drawdown']
+                           if linha['Máx. drawdown'] > 0 else np.nan)
         linha['VaR 95% (diário)'] = var_historico(retornos, 0.95)
         linha['VaR 99% (diário)'] = var_historico(retornos, 0.99)
         if retornos_bench is not None:
@@ -159,6 +165,22 @@ def resumo_desempenho(retornos_por_estrategia, retorno_caixa=None, retornos_benc
             linha['Correlação c/ benchmark'] = pd.concat([retornos, retornos_bench], axis=1, join='inner').corr().iloc[0, 1]
         linhas[nome] = linha
     return pd.DataFrame(linhas).T
+
+
+def correlacao_entre_estrategias(retornos_por_estrategia):
+    """
+    Matriz de correlação dos retornos diários entre estratégias e referências na janela
+    (16/11/2026), nas datas em comum. O CDI fica de fora: sua variação diária quase não
+    oscila, e a correlação com ele não tem leitura econômica.
+
+    Retorna
+    -------
+    pd.DataFrame (estratégias x estratégias), com a coluna 'Estratégia' à esquerda.
+    """
+    dados = pd.DataFrame({k: v for k, v in retornos_por_estrategia.items() if k != 'CDI'}).dropna()
+    matriz = dados.corr()
+    matriz.insert(0, 'Estratégia', matriz.index)
+    return matriz.reset_index(drop=True)
 
 
 def resumo_giro(resultados):

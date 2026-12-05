@@ -268,4 +268,16 @@ def gerar_historico_posicoes(cotacoes, tickers, janela_curta=21, janela_longa=12
     backtest_posiçao = backtest_posiçao.ffill().fillna(0)
     # Sem preço (antes do início ou depois da deslistagem da ação): posição zero
     backtest_posiçao = backtest_posiçao[tickers].where(cotacoes[tickers].notna(), 0.0)
+
+    # Deslistagem dentro da janela (decisão de 24/11/2026, com o orientador): sem conversão
+    # para outro código, a carteira passa a ter N - 1 ativos, e na escala 1/N os pesos das
+    # demais são recompostos em 1/(N - 1), 0,75/(N - 1) e 0,5/(N - 1), como no 1/N e no
+    # Markowitz. N em cada dia = ativos que ainda serão negociados no pregão seguinte; assim,
+    # a recomposição ocorre no fechamento do último pregão da ação que sai, junto com a venda
+    # dela (backtest.simular_carteira), e gera uma única negociação nas demais.
+    if escala_pesos == '1/N':
+        com_preco = cotacoes[tickers].notna()
+        ativos_seguinte = com_preco.shift(-1).fillna(com_preco).astype(bool).sum(axis=1)
+        ajuste = len(tickers) / ativos_seguinte.where(ativos_seguinte > 0, len(tickers))
+        backtest_posiçao = backtest_posiçao.mul(ajuste, axis=0)
     return backtest_posiçao

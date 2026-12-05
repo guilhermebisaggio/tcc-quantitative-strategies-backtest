@@ -16,7 +16,8 @@ tcc-quantitative-strategies-backtest/
 ├── Estudos/       estudos de apoio às escolhas metodológicas
 │   ├── convergencia.py        número de simulações n (chamado pelo main.py)
 │   └── Aluguel_BTC/           aluguel_btc.py e o cache dos PDFs do BDI (pdfs_bdi/)
-└── Output/        arquivos Excel gerados, criado na primeira execução
+├── Output/        arquivos Excel gerados, criado na primeira execução
+└── Gráficos/      figuras em PNG (com SALVAR_GRAFICOS = True), em subpastas por tipo
 ```
 
 | Arquivo | Função |
@@ -88,7 +89,7 @@ Clone o repositório, abra a pasta no VS Code e rode `main.py` (botão "Run Pyth
 
 Na primeira execução, o código baixa a carteira atual do Ibovespa (B3), os preços e volumes de todos os candidatos (Yahoo) e o CDI (BCB), e guarda tudo em `Auxiliares/dados_cache/`. As execuções seguintes usam o cache, o que congela a base de dados dos resultados. Para atualizar, apague os arquivos do cache. Se a API da B3 estiver fora do ar, baixe o CSV da carteira no site da B3 (página de composição da carteira do Ibovespa, botão Download) e informe o caminho em `arquivo_carteira_b3` no `main.py`.
 
-Os arquivos Excel são salvos em `pasta_saida` (definida no `main.py`; por padrão, a pasta `Output/` ao lado do `main.py`). A execução gera:
+Os arquivos Excel são salvos em `pasta_saida` (definida no `main.py`; por padrão, a pasta `Output/` ao lado do `main.py`). Com `SALVAR_GRAFICOS = True`, as figuras são gravadas em PNG (300 dpi) em `pasta_graficos` (por padrão, `Gráficos/` ao lado do `main.py`); com `SALVAR_PLANILHAS = False`, os Excel de resultados e do gerencial não são regravados. A execução gera:
 
 - os gráficos, exibidos ao final (com `GRAFICOS = True`);
 - `universo.xlsx`, com as ações de cada janela, o ranking de liquidez completo e, com candidatos históricos, a aba `Séries históricas` (caminho de códigos, origem do preço, último pregão e desdobramentos detectados de cada candidato) (gerado sempre, mesmo com todas as etapas `EXECUTAR_...` desligadas);

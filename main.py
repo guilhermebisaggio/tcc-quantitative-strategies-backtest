@@ -26,26 +26,30 @@ from markowitz import markowitz
 from backtest import (backtest_markowitz, backtest_trend_following, backtest_pesos_iguais,
                       backtest_oraculo, retornos_indice, cdi_no_periodo, datas_de_decisao)
 from Estudos.convergencia import estudo_convergencia, teste_saturacao, n_recomendado, corrigir_holm
-from Auxiliares.metricas import montar_comparativo, resumo_desempenho, serie_drawdown, resumo_giro
+from Auxiliares.metricas import (montar_comparativo, resumo_desempenho, serie_drawdown, resumo_giro,
+                                 correlacao_entre_estrategias)
 from Auxiliares.planilhas import salvar_excel
 from Auxiliares.gerencial import montar_gerencial
 from Auxiliares.graficos import (plotar_medias_moveis, plotar_medias_moveis_recentes,
                                  plotar_retornos_acumulados, plotar_drawdown, plotar_fronteira_eficiente,
-                                 plotar_convergencia)   # importar graficos já aplica o padrão visual do TCC
+                                 plotar_convergencia, salvar_figuras)   # importar graficos já aplica o padrão visual do TCC
 
 
 # =============================================================================
 # 0) Etapas a executar
 # =============================================================================
-EXECUTAR_TF_EXPLORATORIO = True        # diagnóstico: médias móveis e sinais em uma data
+EXECUTAR_TF_EXPLORATORIO = True       # diagnóstico: médias móveis e sinais em uma data
 PLOTAR_TF_POR_ATIVO = False            # gráficos de médias móveis de cada ativo (2 por ativo);
                                        # dormentes por padrão (27/10): True para gerá-los
 EXECUTAR_MARKOWITZ_DIAGNOSTICO = True  # diagnóstico: fronteira eficiente em uma data de decisão
-EXECUTAR_CONVERGENCIA = True          # estudo do número de simulações n (define n antes do backtest)
+EXECUTAR_CONVERGENCIA = False          # estudo do número de simulações n (define n antes do backtest)
 EXECUTAR_BACKTEST = True               # comparação dos modelos nas janelas de avaliação
-EXECUTAR_ORACULO = True                # referência "oráculo" (Markowitz ex post) — entra no trabalho (22/10)
-EXECUTAR_ROBUSTEZ_SEMENTES = True     # repete o Markowitz com outras sementes (mais lento)
+EXECUTAR_ORACULO = False               # referência "oráculo" (Markowitz ex post) — entra no trabalho (22/10)
+EXECUTAR_ROBUSTEZ_SEMENTES = False     # repete o Markowitz com outras sementes (mais lento)
 GRAFICOS = True                        # True: exibe os gráficos ao final (plt.show()); False: não exibe
+SALVAR_GRAFICOS = False                # True: grava as figuras em PNG em pasta_graficos (além do plt.show())
+SALVAR_PLANILHAS = True                # False: não regrava os Excel de resultados e do gerencial (útil para
+                                       # gerar só os gráficos sem apagar abas de etapas desligadas)
 
 
 # =============================================================================
@@ -139,7 +143,7 @@ escala_pesos_tf = '1/N'       # escala dos pesos do TF (decisão de 12/11; ver t
                               # 'fixa' = 12%, 9% e 6% por ativo (até 11/11; exposição bruta de até 12% x N)
 params_tf = dict(janela_curta=janela_curta, janela_longa=janela_longa, dias2=dias2, regra_sinais=regra_sinais,
                  escala_pesos=escala_pesos_tf)
-rebalanceamento_tf = 'sinal'  # a cada mudança de sinal (especificação principal, 27/10);
+rebalanceamento_tf = 'sinal'  # 'sinal' a cada mudança de sinal (especificação principal, 27/10);
                               # 'M' = mensal, como os demais (mantido como comparação)
 taxa_aluguel = 0.005   # aluguel das posições vendidas: 0,5% a.a. Valor de segurança, acima da
                        # média das taxas do tomador no BTC da B3 (aluguel_btc.py), que cobre
@@ -158,7 +162,7 @@ semente = 42               # semente fixa -> resultados reproduzíveis (diagnós
 semente_horizontes = 24
 sementes_janela = {**{nome: semente_horizontes for nome in horizontes}, 'Covid': 20, 'Bull market': 30}
 fracao_topo = 0.0001       # q = 0,01%: carteira ótima = média das melhores q% carteiras simuladas
-params_mkw = dict(sims=1000000, max_vol=1, under_weight=0, top_weight=.25, cdi=.15, seed=semente,
+params_mkw = dict(sims=1000000, max_vol=1, under_weight=0, top_weight=0.25, cdi=.15, seed=semente,
                   fracao_topo=fracao_topo)
 # top_weight=.25: no máximo 25% em um ativo (evita concentração); under_weight=0: sem mínimo
 # cdi=.15 só é usado se usar_cdi = False; com CDI, cada decisão usa o CDI da própria janela de estimação
@@ -177,6 +181,10 @@ janela_diagnostico_mkw = 'Bull market'
 # --- Saída: pasta dos arquivos Excel (formatação padrão em planilhas.py)
 # Pasta Output/ ao lado do main.py (criada na primeira execução)
 pasta_saida = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Output')
+# Figuras em PNG (300 dpi), em subpastas por tipo (Backtest, Markowitz, Convergência,
+# Trend Following); o nome do arquivo é o título do gráfico (ex.: 'Retorno acumulado — 5 anos.png')
+# Pasta Gráficos/ ao lado do main.py (criada ao salvar as figuras)
+pasta_graficos = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Gráficos')
 # Sufixo do universo: '' (automático com candidatos históricos), '_atuais' (carteira atual do
 # Ibovespa, até 11/11) ou '_manual'. Os cenários não se sobrescrevem
 sufixo_universo = ('_manual' if not UNIVERSO_AUTOMATICO else '' if CANDIDATOS == 'historicos' else '_atuais')
@@ -342,7 +350,9 @@ if EXECUTAR_MARKOWITZ_DIAGNOSTICO:
     resultado_markowitz = markowitz(historico_mkw, carteira_diag, **params_diag)
     print(f'Carteira de Markowitz decidida antes de {pd.to_datetime(data_diagnostico_mkw).date()}:')
     print(resultado_markowitz['port'])
-    plotar_fronteira_eficiente(resultado_markowitz, rotular_ativos=True)
+    plotar_fronteira_eficiente(resultado_markowitz, rotular_ativos=True,
+                               titulo=f'Fronteira eficiente — {janela_diagnostico_mkw}, decisão de '
+                                      f'{historico_mkw.index[-1]:%d-%m-%Y}')
 
 
 # =============================================================================
@@ -398,6 +408,7 @@ if EXECUTAR_BACKTEST:
     referencias = {}   # Ibovespa e CDI de cada janela (patrimônio comparado do gerencial)
     resumos = []
     giros = []
+    correlacoes = []
     print(f'Trend Following: rebalanceamento {rebalanceamento_tf}, regra de sinais {regra_sinais}, '
           f'escala dos pesos {escala_pesos_tf}')
     print(f'Custo de transação: {taxa_transacao:.2%} por operação; aluguel: {taxa_aluguel:.2%} a.a.')
@@ -447,17 +458,30 @@ if EXECUTAR_BACKTEST:
         resumo.insert(0, 'Janela', nome)
         resumos.append(resumo)
 
+        # Correlação dos retornos diários entre as estratégias e o Ibovespa (16/11/2026)
+        correlacao = correlacao_entre_estrategias(retornos_janela)
+        correlacao.insert(0, 'Janela', nome)
+        correlacoes.append(correlacao)
+
         # Giro e custos de transação de cada estratégia
         giro = resumo_giro(res)
         giro.insert(0, 'Janela', nome)
         giros.append(giro)
 
         comparativo = montar_comparativo(retornos_janela)
-        plotar_retornos_acumulados(comparativo, titulo=f'Retorno acumulado — {nome}')
-        plotar_drawdown(serie_drawdown(pd.DataFrame(retornos_janela)), titulo=f'Drawdown — {nome}')
+        # Só no maior horizonte (5 anos): linhas verticais no fim dos horizontes menores (1 e 3
+        # anos), que são o começo da mesma trajetória. Assim, um gráfico de retorno acumulado e
+        # um de drawdown cobrem os três horizontes (o oráculo do gráfico é o do maior horizonte)
+        maior_horizonte = max(horizontes, key=horizontes.get)
+        marcos = ({h: janelas[h][1] for h in horizontes if h != maior_horizonte}
+                  if nome == maior_horizonte else None)
+        plotar_retornos_acumulados(comparativo, titulo=f'Retorno acumulado — {nome}', marcos=marcos)
+        plotar_drawdown(serie_drawdown(pd.DataFrame(retornos_janela)), titulo=f'Drawdown — {nome}',
+                        marcos=marcos)
 
     tabela_resumo = pd.concat(resumos)
     tabela_giro = pd.concat(giros)
+    tabela_correlacoes = pd.concat(correlacoes, ignore_index=True)
     print(tabela_resumo)
     print(tabela_giro)
 
@@ -477,6 +501,7 @@ if EXECUTAR_BACKTEST:
     # Arquivo de saída: resumo, universo de cada janela e pesos definidos em cada decisão
     # (formatação em planilhas.py)
     abas = [('Resumo', tabela_resumo, None), ('Giro e custos', tabela_giro, None),
+            ('Correlações', tabela_correlacoes, None),
             ('Universo', tabela_universo, None), ('Ranking liquidez', tabela_ranking, None)]
     if historico_universo:
         abas += [('Séries históricas', tabela_series, None)]
@@ -487,29 +512,37 @@ if EXECUTAR_BACKTEST:
     for nome, res in resultados.items():
         abas += [(f'Marko {nome}', res['Markowitz']['pesos_alvo'], '0.0%'),
                  (f'Trend {nome}', res['Trend Following']['pesos_alvo'], '0.00%')]   # 1/N: ex. 3,75%
-    salvar_excel(arquivo_resultados, abas)
+    if SALVAR_PLANILHAS:
+        salvar_excel(arquivo_resultados, abas)
     origem_universo = ('candidatos: carteira do Ibovespa vigente em cada data de seleção'
                        if UNIVERSO_AUTOMATICO and CANDIDATOS == 'historicos'
                        else f'candidatos: carteira do Ibovespa de {data_carteira_b3}' if UNIVERSO_AUTOMATICO
                        else 'universo: carteira manual')
-    print(f'Salvo em {arquivo_resultados} ({origem_universo})')
+    if SALVAR_PLANILHAS:
+        print(f'Salvo em {arquivo_resultados} ({origem_universo})')
 
     # Gerencial financeiro (R$): consolidado e por ativo, em cada janela e estratégia
     # (capital_inicial aplicado na 1ª data de decisão; ver gerencial.py)
-    gerencial = montar_gerencial(resultados, referencias, capital_inicial, frequencia_gerencial)
-    salvar_excel(arquivo_gerencial, [
-        ('Patrimônio', gerencial['patrimonio'], None),
-        ('Gerencial consolidado', gerencial['consolidado'], None),
-        ('Resultado por ativo', gerencial['resultado_ativos'], None),
-        ('Gerencial por ativo', gerencial['por_ativo'], None),
-    ])
-    capital_br = f'{capital_inicial:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
-    print(f'Gerencial (capital inicial de R$ {capital_br}) salvo em {arquivo_gerencial}')
+    if SALVAR_PLANILHAS:
+        gerencial = montar_gerencial(resultados, referencias, capital_inicial, frequencia_gerencial)
+        salvar_excel(arquivo_gerencial, [
+            ('Patrimônio', gerencial['patrimonio'], None),
+            ('Gerencial consolidado', gerencial['consolidado'], None),
+            ('Resultado por ativo', gerencial['resultado_ativos'], None),
+            ('Gerencial por ativo', gerencial['por_ativo'], None),
+        ])
+        capital_br = f'{capital_inicial:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
+        print(f'Gerencial (capital inicial de R$ {capital_br}) salvo em {arquivo_gerencial}')
 
 
 # =============================================================================
 # 8) Visualização
 # =============================================================================
+# Gravação em PNG antes do plt.show() (depois de fechadas, as janelas podem sair em branco)
+if SALVAR_GRAFICOS:
+    salvos = salvar_figuras(pasta_graficos)
+    print(f'{len(salvos)} gráficos salvos em {pasta_graficos}')
+
 # Com GRAFICOS = False as figuras são montadas, mas não aparecem na tela
 if not GRAFICOS:
     pass

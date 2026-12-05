@@ -59,6 +59,7 @@ FORMATOS_COLUNA = {
     'Retorno anualizado': PERCENTUAL,
     'Volatilidade anualizada': PERCENTUAL,
     'Máx. drawdown': PERCENTUAL,
+    'Alfa (excesso sobre o CDI, a.a.)': PERCENTUAL,
     'VaR 95% (diário)': PERCENTUAL,
     'VaR 99% (diário)': PERCENTUAL,
     'Custo de transação anual': PERCENTUAL_2,

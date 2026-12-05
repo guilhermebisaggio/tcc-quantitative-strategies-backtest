@@ -18,12 +18,17 @@ reconhecer a estratégia de um gráfico para o outro. A paleta foi conferida
 com um validador de cores (contraste e separação inclusive para daltonismo
 protan/deutan).
 
+Revisão de 15/11/2026: fontes maiores; eixos, valores e rótulos em preto (contraste);
+sem título dentro do gráfico (o título vai no TCC). O título passa a ser o nome da
+janela do plt.show() e o nome do arquivo PNG salvo por salvar_figuras().
+
 Impressão em preto e branco (decisão de 12/11/2026): a versão digital continua
 colorida, mas cada série também tem traço, marcador e espessura próprios
 (ESTILO_SERIES, ESTILO_JANELA), de modo que os gráficos continuam legíveis numa
 impressão sem cor. Os marcadores são esparsos (markevery), para não poluir as linhas.
 """
 
+import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -102,15 +107,15 @@ ESTILO = {
     'figure.constrained_layout.use': True,
     'font.family': 'sans-serif',
     'font.sans-serif': ['Arial', 'Helvetica', 'DejaVu Sans'],
-    'font.size': 10,
-    'text.color': COR_TEXTO,
-    'axes.labelcolor': COR_TEXTO_SECUNDARIO,
-    'axes.labelsize': 10,
+    'font.size': 12,
+    'text.color': 'black',
+    'axes.labelcolor': 'black',
+    'axes.labelsize': 13,
     'axes.titlesize': 12,
     'axes.titleweight': 'semibold',
     'axes.titlelocation': 'left',
     'axes.titlepad': 10,
-    'axes.edgecolor': COR_EIXO,
+    'axes.edgecolor': 'black',
     'axes.linewidth': 0.8,
     'axes.spines.top': False,
     'axes.spines.right': False,
@@ -119,16 +124,16 @@ ESTILO = {
     'axes.axisbelow': True,
     'grid.color': COR_GRADE,
     'grid.linewidth': 0.8,
-    'xtick.color': COR_TEXTO_SECUNDARIO,
-    'ytick.color': COR_TEXTO_SECUNDARIO,
-    'xtick.labelsize': 9,
-    'ytick.labelsize': 9,
+    'xtick.color': 'black',
+    'ytick.color': 'black',
+    'xtick.labelsize': 12,
+    'ytick.labelsize': 12,
     'xtick.major.size': 3,
     'ytick.major.size': 0,
     'lines.linewidth': 1.8,
     'lines.solid_capstyle': 'round',
     'legend.frameon': False,
-    'legend.fontsize': 9,
+    'legend.fontsize': 12,
     'axes.prop_cycle': plt.cycler(color=CORES_RESERVA),
 }
 
@@ -139,6 +144,53 @@ def aplicar_estilo():
 
 
 aplicar_estilo()   # vale para qualquer script que importe este módulo
+
+
+# =============================================================================
+# Registro e gravação das figuras (15/11/2026)
+# =============================================================================
+# Cada função de gráfico registra a figura com um nome (o antigo título) e uma subpasta.
+# salvar_figuras() grava todas em <pasta>/<subpasta>/<nome>.png; o plt.show() continua
+# exibindo as mesmas figuras, com o nome na barra da janela.
+
+FIGURAS = []   # (figura, subpasta, nome)
+
+
+def _registrar(fig, nome, subpasta):
+    """Guarda a figura para salvar_figuras() e usa o nome como título da janela do plt.show()."""
+    FIGURAS.append((fig, subpasta, nome))
+    try:
+        fig.canvas.manager.set_window_title(nome)
+    except AttributeError:   # backends sem janela (ex.: Agg)
+        pass
+
+
+def _nome_arquivo(nome):
+    """Nome de arquivo válido no Windows: troca \\ / : * ? " < > | por hífen."""
+    limpo = ''.join('-' if c in '<>:"/\\|?*' else c for c in str(nome)).strip().rstrip('.')
+    return limpo or 'figura'
+
+
+def salvar_figuras(pasta, formato='png'):
+    """
+    Salva as figuras registradas em pasta/<subpasta>/<nome>.<formato> (300 dpi, do estilo).
+    Chamar ANTES do plt.show(). Uma nova execução sobrescreve os arquivos de mesmo nome;
+    nomes repetidos na mesma execução ganham ' (2)', ' (3)'...
+
+    Retorna a lista de caminhos gravados.
+    """
+    contagem, salvos = {}, []
+    for fig, subpasta, nome in FIGURAS:
+        destino = os.path.join(pasta, subpasta)
+        os.makedirs(destino, exist_ok=True)
+        base = _nome_arquivo(nome)
+        contagem[(subpasta, base)] = contagem.get((subpasta, base), 0) + 1
+        if contagem[(subpasta, base)] > 1:
+            base = f'{base} ({contagem[(subpasta, base)]})'
+        caminho = os.path.join(destino, f'{base}.{formato}')
+        fig.savefig(caminho)
+        salvos.append(caminho)
+    return salvos
 
 
 # =============================================================================
@@ -211,7 +263,7 @@ def formatar_eixo_percentual(ax, eixo='y'):
 
 def linha_zero(ax):
     """Linha de referência em zero, mais marcada que a grade."""
-    ax.axhline(0, color=COR_EIXO, linewidth=0.9, zorder=1)
+    ax.axhline(0, color='black', linewidth=0.8, zorder=1)
 
 
 def legenda_abaixo(fig, ax=None, ncol=3, **kwargs):
@@ -234,7 +286,7 @@ def _plotar_medias_um_ativo(precos, curta, longa, ticker, titulo):
     ax.plot(curta.index, curta, color=AMBAR, linewidth=1.6, linestyle=(0, (5, 2)), label='Média móvel curta')
     ax.plot(longa.index, longa, color=VERDE, linewidth=1.6, linestyle=(0, (6, 2, 1, 2)),
             label='Média móvel longa')
-    ax.set_title(titulo)
+    _registrar(fig, titulo, 'Trend Following')
     ax.set_ylabel('Preço (R$)')
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: numero_br(v, 2)))
     formatar_eixo_datas(ax, precos.index)
@@ -261,7 +313,23 @@ def plotar_medias_moveis_recentes(cotaçao, short_rol, long_rol, tickers, dias=2
 # Backtest (uma figura por janela de avaliação)
 # =============================================================================
 
-def _plotar_series(dados, titulo, ylabel, figsize):
+def _marcar_datas(ax, marcos, embaixo=False):
+    """
+    Linhas verticais tracejadas em datas de referência, com o rótulo no alto do gráfico.
+    Uso: no horizonte de 5 anos, marca o fim dos horizontes de 1 e 3 anos, que são o
+    começo da mesma trajetória (mesmo universo, semente e carteira inicial).
+    marcos : dict {rótulo: data}.
+    embaixo : rótulo no pé do gráfico (no drawdown, as séries se concentram perto de 0%, no alto).
+    """
+    y, va = (0.02, 'bottom') if embaixo else (0.98, 'top')
+    for rotulo, data in marcos.items():
+        ax.axvline(data, color=COR_TEXTO_SECUNDARIO, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
+        ax.text(data, y, f' {rotulo} ', transform=ax.get_xaxis_transform(), ha='left', va=va,
+                fontsize=11, color='black', zorder=5,
+                bbox=dict(facecolor='white', edgecolor='none', pad=1.5, alpha=0.9))
+
+
+def _plotar_series(dados, titulo, ylabel, figsize, marcos=None, marcos_embaixo=False):
     fig, ax = plt.subplots(figsize=figsize)
     for i, coluna in enumerate(dados.columns):
         estilo = estilo_serie(coluna, i)
@@ -272,30 +340,38 @@ def _plotar_series(dados, titulo, ylabel, figsize):
             estilo['markevery'] = (int(passo * (i % 4) / 4), passo)
         ax.plot(dados.index, dados[coluna], label=coluna, **estilo)
     linha_zero(ax)
+    if marcos:
+        _marcar_datas(ax, marcos, marcos_embaixo)
     formatar_eixo_percentual(ax)
     formatar_eixo_datas(ax, dados.index)
     ax.set_ylabel(ylabel)
-    if titulo:
-        ax.set_title(titulo)
+    _registrar(fig, titulo or ylabel, 'Backtest')
     legenda_abaixo(fig, ax, ncol=min(3, len(dados.columns)))
     return fig, ax
 
 
-def plotar_retornos_acumulados(comparativo, titulo=None):
-    """Retorno acumulado das estratégias e referências em uma janela de avaliação."""
-    return _plotar_series(comparativo, titulo, 'Retorno acumulado', (10, 5.6))
+def plotar_retornos_acumulados(comparativo, titulo=None, marcos=None):
+    """
+    Retorno acumulado das estratégias e referências em uma janela de avaliação.
+    marcos : dict {rótulo: data} opcional, desenhado como linhas verticais tracejadas.
+    """
+    return _plotar_series(comparativo, titulo, 'Retorno acumulado', (10, 5.6), marcos)
 
 
-def plotar_drawdown(drawdowns, titulo=None):
-    """Drawdown (queda em relação ao pico anterior) de cada estratégia ao longo da janela."""
-    return _plotar_series(drawdowns, titulo, 'Drawdown', (10, 4.6))
+def plotar_drawdown(drawdowns, titulo=None, marcos=None):
+    """
+    Drawdown (queda em relação ao pico anterior) de cada estratégia ao longo da janela.
+    marcos : dict {rótulo: data} opcional, desenhado como linhas verticais tracejadas.
+    """
+    return _plotar_series(drawdowns, titulo, 'Drawdown', (10, 4.6), marcos, marcos_embaixo=True)
 
 
 # =============================================================================
 # Markowitz
 # =============================================================================
 
-def plotar_fronteira_eficiente(resultado, rotular_ativos=False, max_pontos=150_000, semente=0):
+def plotar_fronteira_eficiente(resultado, rotular_ativos=False, max_pontos=150_000, semente=0,
+                               titulo='Fronteira eficiente — carteiras simuladas'):
     """
     Gráfico risco x retorno das carteiras simuladas, coloridas pelo Sharpe
     (gradiente azul), com a carteira ótima em destaque (âmbar).
@@ -348,13 +424,13 @@ def plotar_fronteira_eficiente(resultado, rotular_ativos=False, max_pontos=150_0
             ax.scatter(x, y, s=28, color=GRAFITE, edgecolors='white', linewidths=0.8,
                        zorder=3, label='Ativos individuais' if i == 0 else None)
             ax.annotate(rotulo_ativo(ticker), (x, y), xytext=(5, 4), textcoords='offset points',
-                        fontsize=8, color=COR_TEXTO_SECUNDARIO)
+                        fontsize=11, color='black')
 
     formatar_eixo_percentual(ax, 'x')
     formatar_eixo_percentual(ax, 'y')
     ax.set_xlabel('Volatilidade anualizada')
     ax.set_ylabel('Retorno esperado (média diária × 252)')
-    ax.set_title('Fronteira eficiente — carteiras simuladas')
+    _registrar(fig, titulo, 'Markowitz')
     legenda_abaixo(fig, ax, ncol=3, markerscale=1.0)
     return fig, ax
 
@@ -363,7 +439,7 @@ def plotar_fronteira_eficiente(resultado, rotular_ativos=False, max_pontos=150_0
 # Convergência (número de simulações)
 # =============================================================================
 
-def plotar_convergencia(tabela, tolerancia=None):
+def plotar_convergencia(tabela, tolerancia=None, titulo='Convergência do número de carteiras simuladas'):
     """
     Dois painéis em função de n (escala log), uma linha por janela de avaliação
     (na primeira data de decisão da janela):
@@ -397,18 +473,18 @@ def plotar_convergencia(tabela, tolerancia=None):
         ax2.annotate(f'tolerância ({100 * tolerancia:g} p.p.)', xy=(1, 100 * tolerancia),
                      xycoords=('axes fraction', 'data'), xytext=(0, 4),
                      textcoords='offset points', ha='right', va='bottom',
-                     fontsize=8, color=COR_TEXTO_SECUNDARIO)
+                     fontsize=11, color='black')
     for ax in (ax1, ax2):
         ax.set_xscale('log')
         ax.set_xlabel('n (carteiras simuladas)')
         ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f'{v:,.0f}'.replace(',', '.')))
     ax2.set_yscale('log')
     ax2.yaxis.set_major_formatter(FORMATO_BR)
+    ax2.yaxis.set_minor_formatter(FORMATO_BR)   # marcas secundárias do eixo log sem notação 4×10⁰
     ax1.yaxis.set_major_formatter(FORMATO_BR)
     ax1.set_ylabel('Índice de Sharpe (média ± 1 desvio padrão)')
     ax2.set_ylabel('Desvio padrão dos pesos (p.p.)')
-    ax1.set_title('Sharpe da carteira escolhida')
-    ax2.set_title('Variação dos pesos entre sementes')
+    _registrar(fig, titulo, 'Convergência')
     handles, labels = ax1.get_legend_handles_labels()
     if 'Sharpe ótimo exato' in tabela:
         handles.append(Line2D([], [], color=COR_TEXTO_SECUNDARIO, linestyle=(0, (1, 2)), linewidth=1))
